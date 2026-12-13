@@ -63,6 +63,8 @@ export function createUiState() {
     $history: atom<History>({ canUndo: false, canRedo: false }),
     $boardId: atom<string | null>(null),
     $loading: atom<boolean>(true),
+    /** A shared board is shown read-only: no tools, nothing saved. */
+    $readOnly: atom<boolean>(false),
     $empty: atom<boolean>(true),
     /** Set when the basemap fails to load, e.g. a wrong API key. */
     $mapError: atom<string | null>(null),

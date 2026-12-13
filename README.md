@@ -37,7 +37,7 @@ The basemap is the [Protomaps](https://docs.protomaps.com/basemaps/maplibre) lig
 
 ## Data
 
-Boards are stored in the browser (IndexedDB) and sync live between tabs. Export and import a board as JSON from the board menu. Importing always creates a new board.
+Boards are stored in the browser (IndexedDB) and sync live between tabs. Export and import a board as JSON from the board menu. Importing always creates a new board. Share links and embeds carry a snapshot of the board in the link's `#` part, so it never reaches a server.
 
 ## License
 

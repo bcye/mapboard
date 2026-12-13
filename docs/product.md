@@ -12,6 +12,10 @@
   - One-time hint about it the first time you place a marker.
 - Drawings snap to a post-it or marker if one is in the area. Snapped lines follow when it moves; only the last part of the line moves.
 - Export and import as JSON for backup from day one. Import creates a new board.
+- Share link: the board is in the link. Opens a read-only preview with "Copy this board".
+- Embed (iframe) for blogs: same as a share link. Opening it from the embed opens the share link. Starts zoomed to fit, like opening a board.
+- Linked boards aren't shared. Sharing a board with linked markers shows a notice.
+- Fullscreen button in the app and in embeds.
 - Welcome card on an empty board says boards are saved in this browser only and to back up now and then.
 - Labels on markers and lines, not on post-its. Plain (darker shade of the element's color) or in a box (black on white). Below markers, near the midpoint for lines. Wraps instead of growing wide. Edited in place on the map.
 - Elements get bigger and smaller with zoom, slower than the map and within limits. Applies to all elements. Size depends only on the current zoom, not the zoom an element was drawn at.
@@ -39,6 +43,7 @@
 
 - Trip length etc.
 - Geocoding labels, if at all
+- Sub-boards (shared along) vs. board links (not shared), like Notion's subpages vs. page links
 - Maybe v1.1: upload pictures, shown as polaroids on the map
 
 ## Open

@@ -10,7 +10,8 @@ export function EmptyHint() {
   const engine = useEngine();
   const empty = useStore(engine.state.$empty);
   const loading = useStore(engine.state.$loading);
-  if (!empty || loading) return null;
+  const readOnly = useStore(engine.state.$readOnly);
+  if (!empty || loading || readOnly) return null;
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-36 flex justify-center px-4 md:bottom-8">
       <div className="flex max-w-md items-center gap-3 rounded-2xl bg-amber-50/95 px-4 py-3 shadow-lg ring-1 shadow-orange-950/10 ring-orange-950/10 backdrop-blur-md">

@@ -1,9 +1,11 @@
 import {
   CaretDown,
   Check,
+  Code,
   Compass,
   DownloadSimple,
   GithubLogo,
+  LinkSimple,
   MapTrifold,
   PaperPlaneTilt,
   Plus,
@@ -16,14 +18,17 @@ import {
   createBoardMeta,
   deleteBoard,
   downloadBoardFile,
+  encodeBoardData,
+  findBoard,
   parseBoardFile,
   renameBoard,
+  unlinkBoards,
 } from "engine";
 import { useRef, type ReactNode } from "react";
 import { cx } from "../lib/cx.ts";
 import { useEngine } from "../lib/engine.ts";
 import { usePopover } from "../lib/popover.ts";
-import { goToBoard } from "../lib/router.ts";
+import { embedUrl, goToBoard, shareUrl } from "../lib/router.ts";
 import { toast } from "../lib/toast.ts";
 import { Card } from "./ui.tsx";
 
@@ -47,6 +52,27 @@ export function BoardMenu() {
     downloadBoardFile(file);
     toast("Backup downloaded");
     setOpen(false);
+  };
+
+  /** Copies a link with the board in it. Linked boards stay on this device. */
+  const share = async (kind: "link" | "embed") => {
+    const exported = engine.exportBoard();
+    if (!exported) return;
+    setOpen(false);
+    const { file, unlinked } = unlinkBoards(exported, (id) => findBoard(id)?.name);
+    const data = await encodeBoardData(file);
+    const text = kind === "link" ? shareUrl(data) : embedCode(embedUrl(data), file.name ?? "Board");
+    const what = kind === "link" ? "Link" : "Embed code";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      prompt(`Copy the ${what.toLowerCase()}:`, text);
+    }
+    toast(
+      unlinked > 0
+        ? `${what} copied. Linked boards aren't included: their markers only show the board's name.`
+        : `${what} copied. It shows the board as it is now.`,
+    );
   };
 
   const importBackup = async (file: File | undefined) => {
@@ -140,6 +166,12 @@ export function BoardMenu() {
             >
               New board
             </MenuAction>
+            <MenuAction icon={<LinkSimple size={20} weight="bold" />} onClick={() => void share("link")}>
+              Copy share link
+            </MenuAction>
+            <MenuAction icon={<Code size={20} weight="bold" />} onClick={() => void share("embed")}>
+              Copy embed code
+            </MenuAction>
             <MenuAction icon={<DownloadSimple size={20} weight="duotone" />} onClick={exportBackup}>
               Export backup (JSON)
             </MenuAction>
@@ -206,6 +238,13 @@ export function BoardMenu() {
     </div>
   );
 }
+
+const escapeAttr = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+/** An iframe for a blog post or website. */
+const embedCode = (url: string, name: string) =>
+  `<iframe src="${url}" title="${escapeAttr(name)}" width="100%" height="480" style="border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>`;
 
 const menuActionClass =
   "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-2 text-left text-sm font-medium text-stone-700 transition hover:bg-orange-100/70";

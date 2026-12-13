@@ -41,6 +41,8 @@ export interface SelectedPatch {
 export interface Engine {
   readonly state: UiState;
   openBoard(id: string): Promise<void>;
+  /** Shows a board read-only, without saving it, e.g. from a share link. */
+  viewFile(file: BoardFile): Promise<void>;
   setTool(tool: ToolId): void;
   setPrefs(patch: Partial<ToolPrefs>): void;
   select(id: string | null): void;
@@ -141,8 +143,11 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
   let board: Board | null = null;
   let unsubscribe: (() => void)[] = [];
 
+  /** Viewing a shared board: nothing can be selected or changed. */
+  const readOnly = () => state.$readOnly.get();
+
   const select = (id: string | null) => {
-    const element = id ? scene.elements.get(id) : undefined;
+    const element = id && !readOnly() ? scene.elements.get(id) : undefined;
     const next = element ? id : null;
     state.$selection.set(next);
     state.$selected.set(element ?? null);
@@ -158,7 +163,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
 
   const points = new PointsRenderer(map, scene, {
     click(id) {
-      if (state.$tool.get() !== "select") return;
+      if (state.$tool.get() !== "select" || readOnly()) return;
       const element = scene.elements.get(id);
       if (!element) return;
       if (element.kind === "note" && state.$selection.get() === id) {
@@ -168,7 +173,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
       }
     },
     doubleClick(id) {
-      if (state.$tool.get() !== "select") return;
+      if (state.$tool.get() !== "select" || readOnly()) return;
       const element = scene.elements.get(id);
       if (element?.kind === "note") {
         select(id);
@@ -263,7 +268,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
   points.setInteractive(true);
 
   function setTool(next: ToolId) {
-    if (next === tool) return;
+    if (next === tool || readOnly()) return;
     tools[tool].deactivate?.();
     tool = next;
     const drawing = POINTER_TOOLS.has(next);
@@ -352,7 +357,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
     lines.rescale(zoom);
   });
   map.on("moveend", () => {
-    if (!board) return;
+    if (!board || readOnly()) return;
     const { lng, lat } = map.getCenter();
     try {
       localStorage.setItem(cameraKey(board.id), JSON.stringify({ center: [lng, lat], zoom: map.getZoom() }));
@@ -370,7 +375,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
   const stopBoards = $boards.listen(() => points.refreshLinks());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (isTyping(event.target)) return;
+    if (isTyping(event.target) || readOnly()) return;
     const key = event.key.toLowerCase();
     if (event.metaKey || event.ctrlKey) {
       if (key === "z") {
@@ -417,6 +422,19 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
     scene.clear();
     board?.destroy();
     board = null;
+    setReadOnly(false);
+  }
+
+  /** Read-only turns off the select tool's map handlers and dragging. */
+  function setReadOnly(value: boolean) {
+    if (readOnly() === value) return;
+    if (value) {
+      setTool("select");
+      tools.select.deactivate?.();
+    }
+    state.$readOnly.set(value);
+    if (!value) tools.select.activate?.();
+    points.setInteractive(!value);
   }
 
   function fitToContent() {
@@ -431,7 +449,7 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
   const engine: Engine = {
     state,
     async openBoard(id) {
-      if (board?.id === id) return;
+      if (board?.id === id && !readOnly()) return;
       closeBoard();
       ensureBoardMeta(id);
       state.$loading.set(true);
@@ -448,6 +466,18 @@ export function createEngine(container: HTMLElement, options: EngineOptions): En
       unsubscribe.push(next.onHistory((history) => state.$history.set(history)));
       onChange(new Set(next.all().map((element) => element.id)));
       if (!loadCamera(id)) fitToContent();
+      state.$loading.set(false);
+    },
+    async viewFile(file) {
+      closeBoard();
+      setReadOnly(true);
+      state.$boardId.set(null);
+      state.$history.set({ canUndo: false, canRedo: false });
+      const next = openBoardDoc("shared", { persist: false, crossTab: false });
+      board = next;
+      unsubscribe.push(next.onChange(onChange));
+      next.load(file.elements);
+      fitToContent();
       state.$loading.set(false);
     },
     setTool,
