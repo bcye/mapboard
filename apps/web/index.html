@@ -8,11 +8,18 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <!-- Title and SEO / social meta tags are injected from src/site.ts (see vite.config.ts). -->
+    <script>
+      // Page titles contain board names, so send a fixed one.
+      function umamiBeforeSend(type, payload) {
+        return { ...payload, title: "Mapboard" };
+      }
+    </script>
     <script
       defer
       src="https://umami.eth.bruceroettgers.eu/script.js"
       data-website-id="7ab368e2-fce2-4319-9be6-dfdefe0b2849"
       data-exclude-hash="true"
+      data-before-send="umamiBeforeSend"
     ></script>
   </head>
   <body>
